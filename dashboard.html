@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cobeerbar · Tracker del equipo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+:root {
+  --cream: #f5f1e8;
+  --cream-2: #ebe5d3;
+  --cream-3: #ddd4bc;
+  --ink: #1a1a1a;
+  --ink-2: #3a3a3a;
+  --ink-3: #6a6a6a;
+  --green: #2d5a3d;
+  --green-d: #1f3f2a;
+  --red: #c8302a;
+  --amber: #f4a524;
+  --gold: #d4a544;
+  --silver: #b8b8b8;
+  --bronze: #a0652c;
+  --border: rgba(26,26,26,0.12);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* HEADER */
+.header {
+  background: var(--green);
+  color: var(--cream);
+  border-bottom: 4px solid var(--ink);
+  position: relative;
+  overflow: hidden;
+}
+.header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 15% 50%, rgba(244,165,36,0.12) 0%, transparent 50%),
+    radial-gradient(circle at 85% 50%, rgba(200,48,42,0.10) 0%, transparent 50%);
+  pointer-events: none;
+}
+.header-inner {
+  max-width: 1200px; margin: 0 auto;
+  padding: 28px 24px;
+  display: flex; align-items: center; gap: 20px;
+  position: relative;
+}
+.crest {
+  width: 68px; height: 68px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  position: relative;
+}
+.crest img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.crest-fallback {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  position: relative;
+}
+.crest-fallback::before {
+  content: '★';
+  position: absolute; top: -6px; left: 50%;
+  transform: translateX(-50%);
+  color: var(--red);
+  font-size: 14px;
+}
+.crest-fallback::after {
+  content: '2017';
+  position: absolute; bottom: 2px; left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Bebas Neue';
+  font-size: 8px;
+  color: var(--green);
+  letter-spacing: 1px;
+}
+.header-text { flex: 1; min-width: 0; }
+.header-name {
+  font-family: 'Bebas Neue';
+  font-size: 38px; line-height: 1;
+  letter-spacing: 0.04em;
+}
+.header-sub {
+  font-size: 12px; opacity: 0.75;
+  margin-top: 4px;
+  letter-spacing: 0.5px; text-transform: uppercase;
+}
+.week-badge {
+  background: var(--amber); color: var(--ink);
+  padding: 8px 14px;
+  border-radius: 4px;
+  font-family: 'Bebas Neue';
+  font-size: 16px; letter-spacing: 0.1em;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* TABS */
+.tabs-bar {
+  background: var(--ink);
+  border-bottom: 3px solid var(--amber);
+  position: sticky; top: 0; z-index: 10;
+}
+.tabs {
+  max-width: 1200px; margin: 0 auto;
+  display: flex; overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  padding: 14px 22px;
+  color: rgba(245,241,232,0.55);
+  font-family: 'Bebas Neue';
+  font-size: 16px; letter-spacing: 0.1em;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -3px;
+  transition: color 0.15s;
+  white-space: nowrap; user-select: none;
+}
+.tab:hover { color: var(--cream); }
+.tab.active {
+  color: var(--amber);
+  border-bottom-color: var(--amber);
+}
+
+/* CONTENT */
+.wrap { max-width: 1200px; margin: 0 auto; padding: 32px 24px 60px; }
+.panel { display: none; }
+.panel.active { display: block; animation: fade 0.25s ease-out; }
+@keyframes fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.section-header {
+  display: flex; align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 12px; flex-wrap: wrap;
+}
+.section-title {
+  font-family: 'Bebas Neue';
+  font-size: 30px;
+  letter-spacing: 0.03em; line-height: 1;
+}
+.section-sub {
+  font-size: 13px; color: var(--ink-3);
+  margin-top: 4px;
+}
+
+/* BANNER AVISO */
+.banner {
+  background: var(--amber);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 12px 18px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  box-shadow: 3px 3px 0 var(--ink);
+  display: flex; gap: 10px; align-items: center;
+}
+.banner.err { background: #fde4e2; }
+.banner.ok  { background: #dcf0e2; }
+
+/* STATS */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.stat-card {
+  background: var(--cream-2);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 18px 20px;
+  position: relative;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.stat-card.green { background: var(--green); color: var(--cream); }
+.stat-card.amber { background: var(--amber); }
+.stat-card.red { background: var(--red); color: var(--cream); }
+.stat-label {
+  font-size: 10px; letter-spacing: 1.5px;
+  text-transform: uppercase;
+  opacity: 0.8; margin-bottom: 6px;
+  font-weight: 600;
+}
+.stat-value {
+  font-family: 'Bebas Neue';
+  font-size: 38px; line-height: 1;
+}
+.stat-unit { font-size: 15px; opacity: 0.7; }
+.stat-sub { font-size: 11px; margin-top: 6px; opacity: 0.75; }
+
+/* PODIUM */
+.podium-wrap {
+  background: var(--cream-2);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 24px;
+  margin-bottom: 28px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.podium {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 14px; align-items: end;
+}
+.podium-spot { text-align: center; cursor: pointer; }
+.podium-spot .rank {
+  font-family: 'Bebas Neue';
+  font-size: 60px; line-height: 1;
+  margin-bottom: 4px;
+}
+.podium-spot.gold .rank { color: var(--gold); }
+.podium-spot.silver .rank { color: var(--silver); }
+.podium-spot.bronze .rank { color: var(--bronze); }
+.podium-avatar {
+  width: 72px; height: 72px;
+  margin: 0 auto 10px;
+  background: var(--green); color: var(--cream);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue';
+  font-size: 28px;
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.podium-spot.gold .podium-avatar { border-color: var(--gold); box-shadow: 3px 3px 0 var(--gold); }
+.podium-spot.silver .podium-avatar { border-color: var(--silver); box-shadow: 3px 3px 0 var(--silver); }
+.podium-spot.bronze .podium-avatar { border-color: var(--bronze); box-shadow: 3px 3px 0 var(--bronze); }
+.podium-name { font-weight: 700; font-size: 14px; }
+.podium-pts {
+  font-family: 'Bebas Neue';
+  font-size: 22px; color: var(--green);
+  margin-top: 3px; letter-spacing: 0.05em;
+}
+.podium-pts .u { font-size: 11px; color: var(--ink-3); letter-spacing: 1px; }
+
+/* RANKING */
+.ranking {
+  background: var(--cream-2);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.rank-row {
+  display: grid;
+  grid-template-columns: 50px 1fr 100px 90px 90px 110px;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.12s;
+  gap: 12px;
+}
+.rank-row:last-child { border-bottom: none; }
+.rank-row:hover { background: var(--cream-3); }
+.rank-row.head {
+  background: var(--ink); color: var(--cream);
+  font-size: 10px; letter-spacing: 1.5px;
+  text-transform: uppercase; font-weight: 700;
+  cursor: default; padding: 10px 18px;
+}
+.rank-row.head:hover { background: var(--ink); }
+.rank-num {
+  font-family: 'Bebas Neue';
+  font-size: 22px; color: var(--ink-3);
+  text-align: center;
+}
+.rank-num.top1 { color: var(--gold); font-size: 26px; }
+.rank-num.top2 { color: var(--silver); font-size: 26px; }
+.rank-num.top3 { color: var(--bronze); font-size: 26px; }
+.rank-player { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mini-avatar {
+  width: 36px; height: 36px;
+  background: var(--green); color: var(--cream);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue';
+  font-size: 14px; flex-shrink: 0;
+  border: 2px solid var(--ink);
+}
+.mini-avatar.has-photo,
+.podium-avatar.has-photo,
+.modal-avatar.has-photo {
+  overflow: hidden;
+  padding: 0;
+}
+.mini-avatar.has-photo span,
+.podium-avatar.has-photo span,
+.modal-avatar.has-photo span {
+  display: none;
+}
+.mini-avatar img,
+.podium-avatar img,
+.modal-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.rank-name { font-weight: 600; font-size: 14px; }
+.rank-pos {
+  font-size: 10px; color: var(--ink-3);
+  text-transform: uppercase; letter-spacing: 1px;
+  margin-top: 1px;
+}
+.rank-metric {
+  font-family: 'Bebas Neue';
+  font-size: 18px; text-align: right;
+  letter-spacing: 0.03em;
+}
+.rank-metric small {
+  font-family: 'Inter';
+  font-size: 10px; color: var(--ink-3);
+  letter-spacing: 1px; font-weight: 500;
+}
+.rank-pts {
+  font-family: 'Bebas Neue';
+  font-size: 22px; color: var(--green);
+  text-align: right;
+}
+.rank-trend { font-size: 11px; font-weight: 600; text-align: right; }
+.trend-up { color: var(--green); }
+.trend-dn { color: var(--red); }
+.trend-flat { color: var(--ink-3); }
+
+/* FEED */
+.feed { display: grid; gap: 10px; }
+.act-card {
+  background: var(--cream-2);
+  border: 2px solid var(--ink);
+  border-left: 5px solid var(--amber);
+  border-radius: 4px;
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: 14px; align-items: center;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.act-card.run { border-left-color: var(--red); }
+.act-card.gym { border-left-color: var(--green); }
+.act-card.reg { border-left-color: var(--amber); }
+.act-icon { font-size: 22px; text-align: center; }
+.act-info .act-who { font-weight: 700; font-size: 14px; }
+.act-info .act-what { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.act-stats {
+  text-align: right;
+  font-family: 'Bebas Neue';
+  font-size: 18px; letter-spacing: 0.03em;
+}
+.act-stats small { font-family: 'Inter'; font-size: 10px; color: var(--ink-3); font-weight: 500; letter-spacing: 1px; text-transform: uppercase; }
+
+/* WALL */
+.wall-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.wall-title {
+  font-family: 'Bebas Neue';
+  font-size: 24px; letter-spacing: 0.05em;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 4px 4px 0 0;
+  border-bottom: none;
+}
+.wall-title.fame { background: var(--green); color: var(--cream); }
+.wall-title.shame { background: var(--red); color: var(--cream); }
+.wall-list {
+  border: 2px solid var(--ink);
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  background: var(--cream-2);
+  min-height: 120px;
+}
+.wall-item {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.wall-item:last-child { border-bottom: none; }
+.wall-item .mini-avatar { width: 30px; height: 30px; font-size: 12px; }
+.wall-item-text { flex: 1; font-size: 12px; line-height: 1.4; }
+.wall-item-text strong { display: block; margin-bottom: 2px; font-size: 13px; }
+.wall-item-text small { color: var(--ink-3); font-size: 11px; }
+.wall-pts {
+  font-family: 'Bebas Neue';
+  font-size: 20px; flex-shrink: 0;
+}
+.wall-pts.pos { color: var(--green); }
+.wall-pts.neg { color: var(--red); }
+.wall-empty { padding: 20px; text-align: center; color: var(--ink-3); font-size: 12px; }
+
+/* MODAL */
+.modal {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(26,26,26,0.75);
+  z-index: 100;
+  padding: 20px;
+  overflow-y: auto;
+}
+.modal.open { display: flex; align-items: flex-start; justify-content: center; padding-top: 40px; }
+.modal-box {
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  max-width: 760px; width: 100%;
+  box-shadow: 6px 6px 0 var(--ink);
+  overflow: hidden;
+}
+.modal-head {
+  background: var(--green); color: var(--cream);
+  padding: 20px 24px;
+  display: flex; align-items: center; gap: 16px;
+  border-bottom: 3px solid var(--ink);
+}
+.modal-avatar {
+  width: 60px; height: 60px;
+  background: var(--amber); color: var(--ink);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue';
+  font-size: 24px;
+  border: 3px solid var(--ink);
+  flex-shrink: 0;
+}
+.modal-head-text { flex: 1; min-width: 0; }
+.modal-name { font-family: 'Bebas Neue'; font-size: 28px; line-height: 1; letter-spacing: 0.03em; }
+.modal-pos { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.8; margin-top: 4px; }
+.modal-close {
+  background: var(--red); color: var(--cream);
+  border: 2px solid var(--ink);
+  width: 36px; height: 36px;
+  border-radius: 4px;
+  font-size: 20px; font-weight: 700;
+  cursor: pointer; flex-shrink: 0;
+}
+.modal-body { padding: 24px; }
+.mod-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.mod-stat {
+  background: var(--cream-2);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 12px;
+  text-align: center;
+}
+.mod-stat-label { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.mod-stat-val { font-family: 'Bebas Neue'; font-size: 26px; line-height: 1.1; margin-top: 4px; }
+.mod-stat-val small { font-size: 11px; font-family: 'Inter'; color: var(--ink-3); }
+.chart-box {
+  background: var(--cream-2);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.chart-box h4 {
+  font-family: 'Bebas Neue';
+  font-size: 16px; letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+.chart-c { height: 180px; position: relative; }
+
+/* FOOTER */
+.footer {
+  text-align: center;
+  padding: 30px 20px;
+  font-size: 11px; color: var(--ink-3);
+  border-top: 1px solid var(--border);
+  margin-top: 40px;
+}
+
+@media (max-width: 720px) {
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .rank-row { grid-template-columns: 40px 1fr 80px 80px; gap: 8px; padding: 12px; }
+  .rank-row .col-pasos, .rank-row .col-trend { display: none; }
+  .header-name { font-size: 28px; }
+  .wall-grid { grid-template-columns: 1fr; }
+  .mod-stats { grid-template-columns: 1fr 1fr; }
+  .podium { grid-template-columns: 1fr; }
+  .podium-spot { display: flex; align-items: center; gap: 12px; text-align: left; background: var(--cream); padding: 10px; border-radius: 4px; border: 2px solid var(--ink); }
+  .podium-spot .rank { font-size: 36px; margin-bottom: 0; }
+  .podium-avatar { margin: 0; width: 48px; height: 48px; font-size: 18px; }
+  .podium-name { flex: 1; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="crest">
+      <img src="escudo.jpeg" alt="Cobeerbar"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div class="crest-fallback" style="display:none;">🍺</div>
+    </div>
+    <div class="header-text">
+      <div class="header-name">Cobeerbar Tracker</div>
+      <div class="header-sub">Liga municipal Rivas · Temporada 2025-26</div>
+    </div>
+    <div class="week-badge" id="week-badge">—</div>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs-bar">
+  <div class="tabs">
+    <div class="tab active" data-tab="ranking">Ranking</div>
+    <div class="tab" data-tab="equipo">Equipo</div>
+    <div class="tab" data-tab="actividad">Actividad</div>
+    <div class="tab" data-tab="muro">Muro</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- Banner status (solo si aplica) -->
+  <div id="status-banner"></div>
+
+  <!-- PANEL: RANKING -->
+  <div class="panel active" id="panel-ranking">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Clasificación general</div>
+        <div class="section-sub">Puntos acumulados por actividad, constancia y eventos</div>
+      </div>
+    </div>
+    <div class="stats-grid" id="global-stats"></div>
+    <div class="podium-wrap">
+      <div class="podium" id="podium"></div>
+    </div>
+    <div class="ranking">
+      <div class="rank-row head">
+        <div>#</div>
+        <div>Jugador</div>
+        <div style="text-align:right">Km corridos</div>
+        <div class="col-pasos" style="text-align:right">Pasos sem.</div>
+        <div class="col-trend" style="text-align:right">Peso</div>
+        <div style="text-align:right">Puntos</div>
+      </div>
+      <div id="ranking-body"></div>
+    </div>
+  </div>
+
+  <!-- PANEL: EQUIPO -->
+  <div class="panel" id="panel-equipo">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Plantilla</div>
+        <div class="section-sub">Pulsa sobre un jugador para ver su evolución</div>
+      </div>
+    </div>
+    <div class="stats-grid" id="team-grid" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));"></div>
+  </div>
+
+  <!-- PANEL: ACTIVIDAD -->
+  <div class="panel" id="panel-actividad">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Actividad reciente</div>
+        <div class="section-sub">Últimos registros semanales del equipo</div>
+      </div>
+    </div>
+    <div class="feed" id="feed"></div>
+  </div>
+
+  <!-- PANEL: MURO -->
+  <div class="panel" id="panel-muro">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Muro de la fama y la vergüenza</div>
+        <div class="section-sub">Premios y sanciones aplicados por el míster</div>
+      </div>
+    </div>
+    <div class="wall-grid">
+      <div class="wall-col">
+        <div class="wall-title fame">🏆 Fama</div>
+        <div class="wall-list" id="wall-fame"></div>
+      </div>
+      <div class="wall-col">
+        <div class="wall-title shame">💀 Vergüenza</div>
+        <div class="wall-list" id="wall-shame"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL JUGADOR -->
+<div class="modal" id="player-modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-avatar" id="m-avatar">XX</div>
+      <div class="modal-head-text">
+        <div class="modal-name" id="m-name">Nombre</div>
+        <div class="modal-pos" id="m-pos">Posición</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="mod-stats" id="m-stats"></div>
+      <div class="chart-box">
+        <h4>Evolución del peso</h4>
+        <div class="chart-c"><canvas id="m-chart-peso"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h4>Actividad semanal</h4>
+        <div class="chart-c"><canvas id="m-chart-act"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer" id="footer">
+  Cobeerbar · Liga municipal Rivas-Vaciamadrid · Datos vía Google Form
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+// CONFIGURACIÓN
+// ════════════════════════════════════════════════════════════════════
+// Para conectar al Google Sheet real:
+//   1. Pega el ID del Sheet (está en la URL entre /d/ y /edit).
+//   2. Asegúrate que el Sheet está compartido con "cualquiera con el enlace puede ver".
+//   3. Guarda y recarga. El dashboard tirará datos reales.
+//
+// Si dejas SHEET_ID vacío, se usa la demo embebida (datos de ejemplo).
+const CONFIG = {
+  SHEET_ID: '1wmnA1mfJFZe6hHChqcB6AoHrf96LzqHA5df3fF5akQg',  // ← PEGAR AQUÍ EL ID DEL SHEET
+  SHEET_JUGADORES: 'jugadores',
+  SHEET_REGISTROS: 'registros',
+  SHEET_EVENTOS:   'eventos',
+};
+
+// ════════════════════════════════════════════════════════════════════
+// DATOS DEMO (fallback cuando no hay Sheet configurado)
+// ════════════════════════════════════════════════════════════════════
+window._DATA_DEMO = {"meta": {"equipo": "Cobeerbar", "temporada": "2025-26", "actualizado": "2026-04-20T10:00:00Z", "semana_actual": "2026-W16"}, "jugadores": [{"id":"j01","nombre":"Pedro Luis","apellido":"\u00c1lvaro Seco","dorsal":null,"posicion":"Jugador","avatar":"PA","alta":"2025-09-01","activo":true},{"id":"j02","nombre":"Antonio","apellido":"Bonilla","dorsal":null,"posicion":"Jugador","avatar":"AB","alta":"2025-09-01","activo":true},{"id":"j03","nombre":"Daniel","apellido":"Clemente","dorsal":null,"posicion":"Jugador","avatar":"DC","alta":"2025-09-01","activo":true},{"id":"j04","nombre":"Jesus","apellido":"Delgado","dorsal":null,"posicion":"Jugador","avatar":"JD","alta":"2025-09-01","activo":true},{"id":"j05","nombre":"Sergio","apellido":"Hernandez Gonzalez","dorsal":null,"posicion":"Jugador","avatar":"SH","alta":"2025-09-01","activo":true},{"id":"j06","nombre":"Cesar","apellido":"Iglesias Minguela","dorsal":null,"posicion":"Jugador","avatar":"CI","alta":"2025-09-01","activo":true},{"id":"j07","nombre":"Nacho","apellido":"Labrada","dorsal":null,"posicion":"Jugador","avatar":"NL","alta":"2025-09-01","activo":true},{"id":"j08","nombre":"Jose Luis","apellido":"Lopez","dorsal":null,"posicion":"Jugador","avatar":"JL","alta":"2025-09-01","activo":true},{"id":"j09","nombre":"Jorge","apellido":"L\u00f3pez","dorsal":null,"posicion":"Jugador","avatar":"JL","alta":"2025-09-01","activo":true},{"id":"j10","nombre":"Isaac","apellido":"Mosquera L\u00f3pez","dorsal":null,"posicion":"Jugador","avatar":"IM","alta":"2025-09-01","activo":true},{"id":"j11","nombre":"Alejandro","apellido":"Oca\u00f1a Santos","dorsal":null,"posicion":"Jugador","avatar":"AO","alta":"2025-09-01","activo":true},{"id":"j12","nombre":"Gonzalo","apellido":"Sicilia","dorsal":null,"posicion":"Jugador","avatar":"GS","alta":"2025-09-01","activo":true},{"id":"j13","nombre":"\u00c1lvaro","apellido":"Vega Martinez","dorsal":null,"posicion":"Jugador","avatar":"AV","alta":"2025-09-01","activo":true},{"id":"j14","nombre":"Alejandro","apellido":"Yudego","dorsal":null,"posicion":"Jugador","avatar":"AY","alta":"2025-09-01","activo":true}], "registros_semanales": [{"id": "r001", "jugador_id": "j01", "semana": "2026-W15", "peso_kg": 82.5, "pasos_semana": 45000, "entrenos_gym": 0, "entrenos_otros": 1, "notas": "", "km_corridos": 0}, {"id": "r002", "jugador_id": "j01", "semana": "2026-W16", "peso_kg": 82.2, "pasos_semana": 48000, "entrenos_gym": 1, "entrenos_otros": 1, "notas": "Empecé gym", "km_corridos": 0}, {"id": "r003", "jugador_id": "j02", "semana": "2026-W15", "peso_kg": 72.1, "pasos_semana": 62000, "entrenos_gym": 2, "entrenos_otros": 1, "notas": "", "km_corridos": 5.5}, {"id": "r004", "jugador_id": "j02", "semana": "2026-W16", "peso_kg": 71.7, "pasos_semana": 61054, "entrenos_gym": 2, "entrenos_otros": 2, "notas": "Semana buena", "km_corridos": 11.89}, {"id": "r005", "jugador_id": "j03", "semana": "2026-W15", "peso_kg": 78.3, "pasos_semana": 52000, "entrenos_gym": 1, "entrenos_otros": 2, "notas": "", "km_corridos": 4.0}, {"id": "r006", "jugador_id": "j03", "semana": "2026-W16", "peso_kg": 77.9, "pasos_semana": 55000, "entrenos_gym": 1, "entrenos_otros": 2, "notas": "", "km_corridos": 4.12}, {"id": "r007", "jugador_id": "j04", "semana": "2026-W15", "peso_kg": 88.0, "pasos_semana": 38000, "entrenos_gym": 0, "entrenos_otros": 0, "notas": "", "km_corridos": 0}, {"id": "r008", "jugador_id": "j04", "semana": "2026-W16", "peso_kg": 88.5, "pasos_semana": 35000, "entrenos_gym": 0, "entrenos_otros": 0, "notas": "Semana mala", "km_corridos": 0}, {"id": "r009", "jugador_id": "j05", "semana": "2026-W15", "peso_kg": 74.5, "pasos_semana": 58000, "entrenos_gym": 2, "entrenos_otros": 2, "notas": "", "km_corridos": 0}, {"id": "r010", "jugador_id": "j05", "semana": "2026-W16", "peso_kg": 74.0, "pasos_semana": 60000, "entrenos_gym": 2, "entrenos_otros": 2, "notas": "", "km_corridos": 8.7}, {"id": "r011", "jugador_id": "j06", "semana": "2026-W15", "peso_kg": 76.0, "pasos_semana": 42000, "entrenos_gym": 1, "entrenos_otros": 0, "notas": "", "km_corridos": 0}, {"id": "r012", "jugador_id": "j07", "semana": "2026-W15", "peso_kg": 70.2, "pasos_semana": 71000, "entrenos_gym": 3, "entrenos_otros": 2, "notas": "La bestia", "km_corridos": 6.8}, {"id": "r013", "jugador_id": "j07", "semana": "2026-W16", "peso_kg": 69.8, "pasos_semana": 73000, "entrenos_gym": 3, "entrenos_otros": 2, "notas": "", "km_corridos": 15.3}, {"id": "r014", "jugador_id": "j08", "semana": "2026-W16", "peso_kg": 84.5, "pasos_semana": 40000, "entrenos_gym": 0, "entrenos_otros": 1, "notas": "", "km_corridos": 0}, {"id": "r015", "jugador_id": "j09", "semana": "2026-W15", "peso_kg": 75.5, "pasos_semana": 48000, "entrenos_gym": 1, "entrenos_otros": 1, "notas": "", "km_corridos": 4.5}, {"id": "r016", "jugador_id": "j09", "semana": "2026-W16", "peso_kg": 75.2, "pasos_semana": 50000, "entrenos_gym": 1, "entrenos_otros": 1, "notas": "", "km_corridos": 4.8}, {"id": "r017", "jugador_id": "j10", "semana": "2026-W15", "peso_kg": 79.0, "pasos_semana": 54000, "entrenos_gym": 2, "entrenos_otros": 1, "notas": "", "km_corridos": 5.8}, {"id": "r018", "jugador_id": "j10", "semana": "2026-W16", "peso_kg": 78.5, "pasos_semana": 56000, "entrenos_gym": 2, "entrenos_otros": 1, "notas": "", "km_corridos": 6.0}], "eventos_admin": [{"id": "e001", "jugador_id": "j04", "fecha": "2026-04-19", "tipo": "multa", "motivo": "No rellenó form semana W14", "puntos": -10}, {"id": "e002", "jugador_id": "j07", "fecha": "2026-04-19", "tipo": "premio", "motivo": "MVP semana W15 - más pasos y entrenos", "puntos": 20}, {"id": "e003", "jugador_id": "j02", "fecha": "2026-04-12", "tipo": "premio", "motivo": "Racha de 4 semanas cumpliendo", "puntos": 15}, {"id": "e004", "jugador_id": "j06", "fecha": "2026-04-19", "tipo": "multa", "motivo": "No vino a jugar sin avisar", "puntos": -15}, {"id": "e005", "jugador_id": "j04", "fecha": "2026-04-05", "tipo": "multa", "motivo": "Falta a entreno sin avisar", "puntos": -5}]};
+
+let DATA = null;
+
+// ════════════════════════════════════════════════════════════════════
+// FETCH GOOGLE SHEET — via endpoint gviz (JSON público)
+// ════════════════════════════════════════════════════════════════════
+async function fetchSheet(sheetName) {
+  const url = `https://docs.google.com/spreadsheets/d/${CONFIG.SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
+  const res = await fetch(url);
+  const text = await res.text();
+  // gviz devuelve algo como: /*O_o*/\ngoogle.visualization.Query.setResponse({...});
+  const match = text.match(/google\.visualization\.Query\.setResponse\((.*)\);?/s);
+  if (!match) throw new Error('Respuesta gviz no válida para ' + sheetName);
+  const json = JSON.parse(match[1]);
+  if (!json.table) throw new Error('No hay tabla en respuesta de ' + sheetName);
+  // Normalizamos: [{col1: val, col2: val}, ...].
+  // A veces gviz devuelve las cabeceras como primera fila y columnas A/B/C.
+  let cols = json.table.cols.map(c => (c.label || c.id || '').trim());
+  let rawRows = json.table.rows || [];
+  const hasSpreadsheetColumnIds = cols.length > 0 && cols.every(c => /^[A-Z]+$/.test(c));
+  if (hasSpreadsheetColumnIds && rawRows.length > 0) {
+    const inferredHeaders = (rawRows[0].c || []).map((cell, i) => {
+      const value = cell && cell.v !== undefined ? String(cell.v).trim() : '';
+      return value || cols[i] || `col_${i + 1}`;
+    });
+    if (inferredHeaders.some(Boolean)) {
+      cols = inferredHeaders;
+      rawRows = rawRows.slice(1);
+    }
+  }
+
+  const rows = rawRows.map(r =>
+    cols.reduce((o, col, i) => {
+      const cell = r.c[i];
+      o[col] = cell ? (cell.v !== undefined ? cell.v : null) : null;
+      return o;
+    }, {})
+  );
+  return { cols, rows };
+}
+
+// Buscar clave por palabras — tolera variaciones en los nombres de columnas del Form
+function findKey(row, keywords) {
+  const keys = Object.keys(row);
+  for (const kw of keywords) {
+    const k = keys.find(x => x.toLowerCase().includes(kw));
+    if (k) return k;
+  }
+  return null;
+}
+
+function toNum(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  if (typeof v === 'number') return v;
+  const n = parseFloat(String(v).replace(',', '.'));
+  return isNaN(n) ? 0 : n;
+}
+
+// Parseo flexible de registros del Form
+function parseRegistros(rows) {
+  if (!rows.length) return [];
+  const sample = rows[0];
+  const kNombre = findKey(sample, ['quién', 'quien', 'nombre', 'jugador']);
+  const kSemana = findKey(sample, ['semana']);
+  const kPeso   = findKey(sample, ['peso']);
+  const kPasos  = findKey(sample, ['pasos']);
+  const kGym    = findKey(sample, ['gym', 'gimnasio']);
+  const kOtros  = findKey(sample, ['otros', 'pádel', 'padel', 'bici']);
+  const kKm     = findKey(sample, ['km', 'kilóm', 'kilom', 'corrid']);
+  const kNotas  = findKey(sample, ['nota', 'comentari', 'observ']);
+  return rows.map(r => ({
+    nombre_jugador: kNombre ? String(r[kNombre] || '').trim() : '',
+    semana:         kSemana ? String(r[kSemana] || '').trim() : '',
+    peso_kg:        toNum(r[kPeso]),
+    pasos_semana:   toNum(r[kPasos]),
+    entrenos_gym:   toNum(r[kGym]),
+    entrenos_otros: toNum(r[kOtros]),
+    km_corridos:    toNum(r[kKm]),
+    notas:          kNotas ? String(r[kNotas] || '').trim() : '',
+  })).filter(r => r.nombre_jugador && r.semana);
+}
+
+function parseJugadores(rows) {
+  const sample = rows.find(r => r.id && r.nombre) || rows[0] || {};
+  const kFoto = findKey(sample, ['foto_url', 'avatar_url', 'foto', 'imagen', 'photo', 'image']);
+
+  return rows
+    .filter(r => r.id && r.nombre)
+    .map(r => ({
+      id:       String(r.id || '').trim(),
+      nombre:   String(r.nombre || '').trim(),
+      apellido: String(r.apellido || '').trim(),
+      dorsal:   toNum(r.dorsal) || null,
+      posicion: String(r.posicion || '').trim() || 'Jugador',
+      avatar:   String(r.avatar || '').trim() || (String(r.nombre || 'XX').substring(0, 2).toUpperCase()),
+      foto_url: kFoto ? String(r[kFoto] || '').trim() : '',
+      activo:   String(r.activo || 'SI').toUpperCase() !== 'NO',
+    }));
+}
+
+function parseEventos(rows) {
+  if (!rows.length) return [];
+  const sample = rows[0];
+  const kFecha   = findKey(sample, ['fecha']) || 'fecha';
+  const kNombre  = findKey(sample, ['nombre', 'jugador']) || 'nombre_jugador';
+  const kTipo    = findKey(sample, ['tipo']) || 'tipo';
+  const kMotivo  = findKey(sample, ['motivo', 'razón']) || 'motivo';
+  const kPuntos  = findKey(sample, ['punto']) || 'puntos';
+  return rows
+    .filter(r => r[kNombre])
+    .map(r => ({
+      fecha:          formatFecha(r[kFecha]),
+      nombre_jugador: String(r[kNombre] || '').trim(),
+      tipo:           String(r[kTipo] || 'evento').toLowerCase().trim(),
+      motivo:         String(r[kMotivo] || '').trim(),
+      puntos:         toNum(r[kPuntos]),
+    }));
+}
+
+function formatFecha(v) {
+  if (!v) return '';
+  if (typeof v === 'string') {
+    // gviz suele devolver fechas como 'Date(2026,3,19)' (mes 0-indexado)
+    const m = v.match(/Date\((\d+),(\d+),(\d+)/);
+    if (m) {
+      const y = +m[1], mo = (+m[2] + 1).toString().padStart(2, '0'), d = (+m[3]).toString().padStart(2, '0');
+      return `${y}-${mo}-${d}`;
+    }
+    return v;
+  }
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  return String(v);
+}
+
+// Empareja registros/eventos con jugadores por nombre + apellido
+function matchJugadorPorNombre(nombreCompleto, jugadores) {
+  const n = nombreCompleto.toLowerCase().trim();
+  // Intenta match exacto "Nombre Apellido"
+  let j = jugadores.find(x => (`${x.nombre} ${x.apellido}`).toLowerCase().trim() === n);
+  if (j) return j;
+  // Intenta solo por nombre, pero evita falsos positivos con datos demo tipo "Sergio H.".
+  j = jugadores.find(x => x.nombre.toLowerCase() === n);
+  if (j) return j;
+  return null;
+}
+
+// ════════════════════════════════════════════════════════════════════
+// CARGA DE DATOS
+// ════════════════════════════════════════════════════════════════════
+async function loadData() {
+  const banner = document.getElementById('status-banner');
+
+  if (!CONFIG.SHEET_ID) {
+    // No hay Sheet configurado → demo
+    DATA = window._DATA_DEMO;
+    banner.innerHTML = `<div class="banner">⚠️ <strong>Demo:</strong> este dashboard todavía no está conectado al Google Sheet. Pega el ID del Sheet en <code>CONFIG.SHEET_ID</code> dentro del HTML.</div>`;
+    render();
+    return;
+  }
+
+  try {
+    const [sj, sr, se] = await Promise.all([
+      fetchSheet(CONFIG.SHEET_JUGADORES),
+      fetchSheet(CONFIG.SHEET_REGISTROS),
+      fetchSheet(CONFIG.SHEET_EVENTOS).catch(() => ({ rows: [] })),
+    ]);
+
+    const jugadores = parseJugadores(sj.rows);
+    const rawReg    = parseRegistros(sr.rows);
+    const rawEv     = parseEventos(se.rows);
+
+    // Asignar jugador_id a registros y eventos
+    const registros_semanales = rawReg.map((r, i) => {
+      const j = matchJugadorPorNombre(r.nombre_jugador, jugadores);
+      return { id: 'r'+i, jugador_id: j ? j.id : null, ...r };
+    }).filter(r => r.jugador_id);
+
+    const eventos_admin = rawEv.map((e, i) => {
+      const j = matchJugadorPorNombre(e.nombre_jugador, jugadores);
+      return { id: 'e'+i, jugador_id: j ? j.id : null, ...e };
+    }).filter(e => e.jugador_id);
+
+    // Semana actual: la más reciente en registros
+    const todasSemanas = [...new Set(registros_semanales.map(r => r.semana))].sort();
+    const semanaActual = todasSemanas[todasSemanas.length - 1] || '';
+
+    DATA = {
+      meta: { equipo: 'Cobeerbar', semana_actual: semanaActual },
+      jugadores,
+      registros_semanales,
+      eventos_admin,
+    };
+
+    banner.innerHTML = `<div class="banner ok">✓ Conectado a Google Sheet · última actualización: ${new Date().toLocaleString('es-ES')}</div>`;
+    render();
+  } catch (err) {
+    console.error('Error cargando Sheet:', err);
+    DATA = window._DATA_DEMO;
+    banner.innerHTML = `<div class="banner err">❌ No se pudo leer el Google Sheet (${err.message}). Mostrando datos de demo. Revisa que el Sheet esté compartido como "cualquiera con el enlace".</div>`;
+    render();
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// CÁLCULO DE PUNTOS
+// ════════════════════════════════════════════════════════════════════
+// Sistema simple:
+//   · Cada km corrido: 2 pts
+//   · Entreno gym:     10 pts
+//   · Entreno otros:    7 pts
+//   · Pasos:            1 pt / 1000 pasos
+//   · Peso perdido:    20 pts por kg
+//   · Rellenar form:   10 pts (bonus)
+//   · Eventos admin:   suma/resta
+function calcularPuntos(jugadorId) {
+  let pts = 0;
+  const regs = DATA.registros_semanales
+    .filter(r => r.jugador_id === jugadorId)
+    .sort((a, b) => a.semana.localeCompare(b.semana));
+
+  regs.forEach(r => {
+    pts += r.km_corridos * 2;
+    pts += r.entrenos_gym * 10;
+    pts += r.entrenos_otros * 7;
+    pts += r.pasos_semana / 1000;
+    pts += 10; // bonus por rellenar el form
+  });
+
+  if (regs.length >= 2) {
+    const perdidos = regs[0].peso_kg - regs[regs.length - 1].peso_kg;
+    if (regs[0].peso_kg > 0 && regs[regs.length - 1].peso_kg > 0) pts += perdidos * 20;
+  }
+
+  const evs = DATA.eventos_admin.filter(e => e.jugador_id === jugadorId);
+  pts += evs.reduce((s, e) => s + e.puntos, 0);
+
+  return Math.round(pts);
+}
+
+function metricasJugador(id) {
+  const regs = DATA.registros_semanales
+    .filter(r => r.jugador_id === id)
+    .sort((a, b) => a.semana.localeCompare(b.semana));
+  const kmTot = regs.reduce((s, r) => s + r.km_corridos, 0);
+  const ultReg = regs[regs.length - 1];
+  const primReg = regs[0];
+  const pasosUlt = ultReg ? ultReg.pasos_semana : 0;
+  const pesoUlt = ultReg && ultReg.peso_kg ? ultReg.peso_kg : null;
+  const pesoDelta = (primReg && ultReg && regs.length >= 2 && primReg.peso_kg && ultReg.peso_kg) ? (ultReg.peso_kg - primReg.peso_kg) : 0;
+  const entrenosTot = regs.reduce((s, r) => s + r.entrenos_gym + r.entrenos_otros, 0);
+  return { regs, kmTot, ultReg, pasosUlt, pesoUlt, pesoDelta, entrenosTot };
+}
+
+function escapeAttr(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function avatarHtml(jugador, className) {
+  const label = escapeAttr(jugador.avatar || '??');
+  const url = String(jugador.foto_url || '').trim();
+
+  if (!url) return `<div class="${className}"><span>${label}</span></div>`;
+
+  const alt = escapeAttr(`${jugador.nombre} ${jugador.apellido}`);
+  const safeUrl = escapeAttr(url);
+  return `
+    <div class="${className} has-photo">
+      <span>${label}</span>
+      <img src="${safeUrl}" alt="${alt}" onerror="this.parentElement.classList.remove('has-photo');this.remove();">
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════════════════════════
+function renderGlobalStats() {
+  const totalKm = DATA.registros_semanales.reduce((s, r) => s + r.km_corridos, 0);
+  const totalPasos = DATA.registros_semanales.reduce((s, r) => s + r.pasos_semana, 0);
+  const totalEntrenos = DATA.registros_semanales.reduce((s, r) => s + r.entrenos_gym + r.entrenos_otros, 0);
+
+  let pesoPerdidoEquipo = 0;
+  DATA.jugadores.forEach(j => {
+    const regs = DATA.registros_semanales
+      .filter(r => r.jugador_id === j.id && r.peso_kg > 0)
+      .sort((a, b) => a.semana.localeCompare(b.semana));
+    if (regs.length >= 2) {
+      const d = regs[0].peso_kg - regs[regs.length - 1].peso_kg;
+      if (d > 0) pesoPerdidoEquipo += d;
+    }
+  });
+
+  document.getElementById('global-stats').innerHTML = `
+    <div class="stat-card green">
+      <div class="stat-label">KM corridos</div>
+      <div class="stat-value">${totalKm.toFixed(1)}<span class="stat-unit"> km</span></div>
+      <div class="stat-sub">Total temporada</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-label">Pasos acumulados</div>
+      <div class="stat-value">${(totalPasos/1000).toFixed(0)}<span class="stat-unit">k</span></div>
+      <div class="stat-sub">Suma del equipo</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Entrenos extra</div>
+      <div class="stat-value">${totalEntrenos}</div>
+      <div class="stat-sub">Gym + otros</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Peso perdido</div>
+      <div class="stat-value">${pesoPerdidoEquipo.toFixed(1)}<span class="stat-unit"> kg</span></div>
+      <div class="stat-sub">Sumando el equipo</div>
+    </div>
+  `;
+}
+
+function renderPodiumAndRanking() {
+  const ranked = DATA.jugadores
+    .filter(j => j.activo)
+    .map(j => ({ ...j, puntos: calcularPuntos(j.id), metricas: metricasJugador(j.id) }))
+    .sort((a, b) => b.puntos - a.puntos);
+
+  const p = document.getElementById('podium');
+  const top3 = ranked.slice(0, 3);
+  const order = [top3[1], top3[0], top3[2]].filter(Boolean);
+  const mapClass = { 0: 'silver', 1: 'gold', 2: 'bronze' };
+  const mapRank  = { 0: '2', 1: '1', 2: '3' };
+  p.innerHTML = order.map((j, i) => `
+    <div class="podium-spot ${mapClass[i]}" onclick="openPlayer('${j.id}')">
+      <div class="rank">${mapRank[i]}</div>
+      ${avatarHtml(j, 'podium-avatar')}
+      <div class="podium-name">${j.nombre} ${j.apellido}</div>
+      <div class="podium-pts">${j.puntos} <span class="u">PTS</span></div>
+    </div>
+  `).join('');
+
+  const body = document.getElementById('ranking-body');
+  body.innerHTML = ranked.map((j, i) => {
+    const rank = i + 1;
+    const rkClass = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
+    const delta = j.metricas.pesoDelta;
+    const trendCls = delta < -0.1 ? 'trend-up' : delta > 0.1 ? 'trend-dn' : 'trend-flat';
+    const trendTxt = delta < -0.1 ? `▼ ${Math.abs(delta).toFixed(1)} kg` : delta > 0.1 ? `▲ ${delta.toFixed(1)} kg` : '— kg';
+    return `
+      <div class="rank-row" onclick="openPlayer('${j.id}')">
+        <div class="rank-num ${rkClass}">${rank}</div>
+        <div class="rank-player">
+          ${avatarHtml(j, 'mini-avatar')}
+          <div>
+            <div class="rank-name">${j.nombre} ${j.apellido}</div>
+            <div class="rank-pos">${j.posicion}</div>
+          </div>
+        </div>
+        <div class="rank-metric">${j.metricas.kmTot.toFixed(1)} <small>KM</small></div>
+        <div class="rank-metric col-pasos">${(j.metricas.pasosUlt/1000).toFixed(0)} <small>K</small></div>
+        <div class="rank-metric col-trend ${trendCls}">${trendTxt}</div>
+        <div class="rank-pts">${j.puntos}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderEquipo() {
+  const grid = document.getElementById('team-grid');
+  grid.innerHTML = DATA.jugadores.map(j => {
+    const m = metricasJugador(j.id);
+    return `
+      <div class="stat-card" style="cursor:pointer;" onclick="openPlayer('${j.id}')">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          ${avatarHtml(j, 'mini-avatar')}
+          <div>
+            <div style="font-weight:700;font-size:14px;">${j.nombre} ${j.apellido}</div>
+            <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-3);">${j.dorsal ? '#'+j.dorsal+' · ' : ''}${j.posicion}</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
+          <div><div class="stat-label" style="font-size:9px;">KM</div><div style="font-family:'Bebas Neue';font-size:20px;">${m.kmTot.toFixed(1)}</div></div>
+          <div><div class="stat-label" style="font-size:9px;">Peso</div><div style="font-family:'Bebas Neue';font-size:20px;">${m.pesoUlt ? m.pesoUlt+'kg' : '—'}</div></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderFeed() {
+  const items = [];
+  DATA.registros_semanales.forEach(r => {
+    const j = DATA.jugadores.find(p => p.id === r.jugador_id);
+    if (!j) return;
+    const icono = r.km_corridos > 0 ? '🏃' : r.entrenos_gym > 0 ? '🏋️' : '📝';
+    items.push({
+      fecha: r.semana,
+      cls: r.km_corridos > 0 ? 'run' : r.entrenos_gym > 0 ? 'gym' : 'reg',
+      icon: icono,
+      who: `${j.nombre} ${j.apellido}`,
+      what: `Semana ${r.semana} · ${r.entrenos_gym} gym · ${r.entrenos_otros} otros · ${(r.pasos_semana/1000).toFixed(0)}k pasos${r.km_corridos ? ` · ${r.km_corridos.toFixed(1)}km` : ''}`,
+      stat: r.peso_kg ? r.peso_kg.toFixed(1) : '—',
+      unit: 'KG',
+      extra: r.semana
+    });
+  });
+  items.sort((a, b) => b.fecha.localeCompare(a.fecha));
+  document.getElementById('feed').innerHTML = items.slice(0, 30).map(it => `
+    <div class="act-card ${it.cls}">
+      <div class="act-icon">${it.icon}</div>
+      <div class="act-info">
+        <div class="act-who">${it.who}</div>
+        <div class="act-what">${it.what}</div>
+      </div>
+      <div class="act-stats">
+        ${it.stat} <small>${it.unit}</small>
+        <div style="font-size:10px;color:var(--ink-3);font-family:'Inter';font-weight:500;letter-spacing:1px;margin-top:2px;">${it.extra}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderMuro() {
+  const eventos = [...DATA.eventos_admin].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  const famas = eventos.filter(e => e.puntos > 0);
+  const verg  = eventos.filter(e => e.puntos < 0);
+  const fmt = ev => {
+    const j = DATA.jugadores.find(p => p.id === ev.jugador_id);
+    if (!j) return '';
+    return `
+      <div class="wall-item">
+        ${avatarHtml(j, 'mini-avatar')}
+        <div class="wall-item-text">
+          <strong>${j.nombre} ${j.apellido}</strong>
+          ${ev.motivo}
+          <div><small>${ev.fecha || ''}</small></div>
+        </div>
+        <div class="wall-pts ${ev.puntos > 0 ? 'pos' : 'neg'}">${ev.puntos > 0 ? '+' : ''}${ev.puntos}</div>
+      </div>
+    `;
+  };
+  document.getElementById('wall-fame').innerHTML  = famas.length ? famas.map(fmt).join('') : '<div class="wall-empty">Aún nadie ha destacado</div>';
+  document.getElementById('wall-shame').innerHTML = verg.length  ? verg.map(fmt).join('')  : '<div class="wall-empty">De momento limpios</div>';
+}
+
+// ════════════════════════════════════════════════════════════════════
+// MODAL JUGADOR
+// ════════════════════════════════════════════════════════════════════
+let chartPeso = null, chartAct = null;
+function openPlayer(id) {
+  const j = DATA.jugadores.find(p => p.id === id);
+  if (!j) return;
+  const m = metricasJugador(id);
+  const pts = calcularPuntos(id);
+
+  document.getElementById('m-avatar').outerHTML = avatarHtml(j, 'modal-avatar').replace('class="modal-avatar', 'id="m-avatar" class="modal-avatar');
+  document.getElementById('m-name').textContent = `${j.nombre} ${j.apellido}`;
+  document.getElementById('m-pos').textContent = `${j.dorsal ? '#'+j.dorsal+' · ' : ''}${j.posicion}`;
+
+  document.getElementById('m-stats').innerHTML = `
+    <div class="mod-stat"><div class="mod-stat-label">Puntos</div><div class="mod-stat-val" style="color:var(--green)">${pts}</div></div>
+    <div class="mod-stat"><div class="mod-stat-label">KM corridos</div><div class="mod-stat-val">${m.kmTot.toFixed(1)}<small> km</small></div></div>
+    <div class="mod-stat"><div class="mod-stat-label">Entrenos extra</div><div class="mod-stat-val">${m.entrenosTot}</div></div>
+    <div class="mod-stat"><div class="mod-stat-label">Peso actual</div><div class="mod-stat-val">${m.pesoUlt ? m.pesoUlt : '—'}<small> kg</small></div></div>
+  `;
+
+  if (chartPeso) chartPeso.destroy();
+  const regsConPeso = m.regs.filter(r => r.peso_kg > 0);
+  const pesoLabels = regsConPeso.map(r => (r.semana || '').replace('2026-', ''));
+  const pesoData = regsConPeso.map(r => r.peso_kg);
+  chartPeso = new Chart(document.getElementById('m-chart-peso'), {
+    type: 'line',
+    data: {
+      labels: pesoLabels.length ? pesoLabels : ['Sin datos'],
+      datasets: [{
+        data: pesoData,
+        borderColor: '#2d5a3d',
+        backgroundColor: 'rgba(45,90,61,0.12)',
+        tension: 0.3,
+        pointRadius: 5,
+        pointBackgroundColor: '#c8302a',
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+        y: { grid: { color: 'rgba(26,26,26,0.05)' }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  if (chartAct) chartAct.destroy();
+  const actLabels = m.regs.map(r => (r.semana || '').replace('2026-', ''));
+  const pasosData = m.regs.map(r => Math.round(r.pasos_semana / 1000));
+  const entrenosData = m.regs.map(r => r.entrenos_gym + r.entrenos_otros);
+  chartAct = new Chart(document.getElementById('m-chart-act'), {
+    type: 'bar',
+    data: {
+      labels: actLabels.length ? actLabels : ['Sin datos'],
+      datasets: [
+        { label: 'Pasos (k)', data: pasosData, backgroundColor: 'rgba(244,165,36,0.8)', borderColor: '#c2811a', borderWidth: 1, yAxisID: 'y' },
+        { label: 'Entrenos extra', data: entrenosData, type: 'line', borderColor: '#2d5a3d', backgroundColor: '#2d5a3d', tension: 0.3, pointRadius: 5, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, labels: { font: { size: 10 } } } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { position: 'left', title: { display: true, text: 'Pasos (k)', font: { size: 10 } } },
+        y1: { position: 'right', grid: { display: false }, title: { display: true, text: 'Entrenos', font: { size: 10 } } }
+      }
+    }
+  });
+
+  document.getElementById('player-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('player-modal').classList.remove('open');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// TABS + INIT
+// ════════════════════════════════════════════════════════════════════
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+  });
+});
+
+function render() {
+  const sem = DATA.meta && DATA.meta.semana_actual ? DATA.meta.semana_actual : '';
+  document.getElementById('week-badge').textContent = sem ? 'Semana ' + sem.split('W')[1] : '—';
+  renderGlobalStats();
+  renderPodiumAndRanking();
+  renderEquipo();
+  renderFeed();
+  renderMuro();
+}
+
+loadData();
+</script>
+
+</body>
+</html>

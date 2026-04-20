@@ -1,0 +1,9 @@
+orden,titulo,tipo,obligatorio,opciones,ayuda,validacion
+1,¿Quién eres?,desplegable,SI,"Pedro Luis Álvaro Seco|Antonio Bonilla|Daniel Clemente|Jesus Delgado|Sergio Hernandez Gonzalez|Cesar Iglesias Minguela|Nacho Labrada|Jose Luis Lopez|Jorge López|Isaac Mosquera López|Alejandro Ocaña Santos|Gonzalo Sicilia|Álvaro Vega Martinez|Alejandro Yudego","Selecciona tu nombre tal como aparece en la plantilla del equipo.",""
+2,¿Qué semana reportas?,respuesta corta,SI,"","Formato: 2026-W17","regex: ^20\d\d-W\d\d$"
+3,Peso actual (kg),respuesta corta,NO,"","Opcional. Ejemplo: 82.5","numero"
+4,Pasos totales de la semana,respuesta corta,SI,"","Numero total de pasos de la semana. Ejemplo: 61054","numero > 0"
+5,Entrenos de gym esta semana,respuesta corta,SI,"","Numero de entrenos de gimnasio completados esta semana.","numero entre 0 y 20"
+6,"Otros entrenos (pádel, bici, etc.)",respuesta corta,SI,"","Cuenta padel, bici, futbol extra, movilidad u otros entrenos relevantes.","numero entre 0 y 20"
+7,Km corridos esta semana (según Strava),respuesta corta,SI,"","Pon 0 si no has corrido esta semana.","numero >= 0"
+8,Notas (opcional),parrafo,NO,"","Cualquier comentario util para el mister.",""
